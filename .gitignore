@@ -1,0 +1,68 @@
+# =============================================================
+# LARGE DATA FILES  (too large for GitHub; regenerate locally)
+# =============================================================
+
+# Raw Trackman FTP downloads — full 2020-2025 game CSVs (~100+ GB total)
+Trackman Data/
+
+# SQLite pitch database (~15.6 GB)
+*.db
+
+# Clustered pitch-by-pitch datasets (270 MB – 1.1 GB each)
+**/data_*_clustered.rds
+
+# Scored pitch-by-pitch datasets (14 MB – 164 MB each)
+# Note: data_2025_scored_v5.rds is 164 MB — hard-blocked by GitHub
+**/data_*_scored_*.rds
+
+# Consolidated NCAA parquet (52 MB)
+validation/ncaa_pbp_all.parquet
+
+# =============================================================
+# LARGE MODEL OBJECTS  (reproducible by re-running Stage 1/2)
+# =============================================================
+
+# brms fitted model objects — Iterations 2–4 (12 MB – 78 MB each)
+**/model_height_v*.rds
+**/model_side_v*.rds
+
+# Aim/production model variants in initial results/
+**/model_height_aim*.rds
+**/model_side_aim*.rds
+**/model_height_production.rds
+**/model_side_production.rds
+**/model_height_aim_production.rds
+**/model_side_aim_production.rds
+
+# Model training datasets (30 MB – 45 MB each)
+**/model_data_full.rds
+**/model_data_full_v*.rds
+**/model_data_pruned_v*.rds
+**/model_data_pruned.rds
+
+# =============================================================
+# INITIAL RESULTS FOLDER  (all large exploratory outputs)
+# =============================================================
+# Contains the clustered data, db, and experimental models above.
+# The canonical outputs live in the per-season "YYYY Results/" folders.
+initial results/
+
+# =============================================================
+# R ENVIRONMENT
+# =============================================================
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
+
+# =============================================================
+# CLAUDE CODE LOCAL SETTINGS
+# =============================================================
+.claude/
+
+# =============================================================
+# OS ARTIFACTS
+# =============================================================
+.DS_Store
+Thumbs.db
+desktop.ini

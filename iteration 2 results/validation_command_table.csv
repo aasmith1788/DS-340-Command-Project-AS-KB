@@ -1,0 +1,5 @@
+"Predictor","N","RV_100","K_pct","BB_pct","K_BB","ERA","FIP","N_ERA"
+"Command+ Adj (Descriptive)",1455,-0.318,0.082,-0.45,0.345,-0.118,-0.207,394
+"Command+ Raw (Descriptive)",1455,-0.345,0.131,-0.455,0.397,-0.133,-0.244,394
+"Command+ Adj (Predictive)",520,-0.2,0.078,-0.359,0.26,-0.213,-0.217,453
+"Command+ Raw (Predictive)",520,-0.22,0.107,-0.356,0.287,-0.233,-0.24,453

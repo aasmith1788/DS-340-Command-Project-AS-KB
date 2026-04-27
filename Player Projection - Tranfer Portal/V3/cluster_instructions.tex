@@ -1,0 +1,341 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{fancyhdr}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Command+ V3}
+\lhead{BU SCC Cluster Instructions}
+\rfoot{Page \thepage}
+
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codeframe}{RGB}{200,200,200}
+
+\lstset{
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    breakatwhitespace=false,
+    showstringspaces=false,
+    columns=fullflexible,
+    keepspaces=true,
+    xleftmargin=0.5cm,
+    xrightmargin=0.5cm,
+    aboveskip=0.8em,
+    belowskip=0.8em
+}
+
+\title{\textbf{BU Shared Computing Cluster (SCC) Instructions} \\ \large Running the Command+ V3 Bayesian Model}
+\author{Coastal Carolina Baseball Analytics}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ==============================================================================
+\section{Overview}
+
+This document walks through the full process of submitting and monitoring the Command+ V3 Bayesian aim point model on Boston University's Shared Computing Cluster (SCC). The SCC uses the \textbf{Sun Grid Engine (SGE)} job scheduler.
+
+\subsection{Files Involved}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{File} & \textbf{Purpose} & \textbf{Runs On} \\
+\midrule
+\texttt{command24v3\_scc.R} & Main R script (training + scoring) & Cluster \\
+\texttt{run\_command\_v3\_sge.sh} & SGE job submission script & Cluster \\
+\texttt{data\_2024\_clustered.rds} & Input data (Trackman pitch clusters) & Cluster \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cluster Resources Requested}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Resource} & \textbf{Value} \\
+\midrule
+Cores & 16 (via \texttt{omp} parallel environment) \\
+Memory & 8 GB per core = 128 GB total \\
+Wall time & 120 hours (5 days) \\
+R version & 4.3.1 \\
+Backend & \texttt{cmdstanr} (Stan via CmdStan) \\
+Estimation & Meanfield ADVI (variational inference) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Local Setup (Windows)}
+
+All commands in this section are run in \textbf{Windows Command Prompt} on your local machine.
+
+\subsection{Step 1: Navigate to the V3 Folder}
+
+Open Command Prompt and navigate to the folder containing the scripts:
+
+\begin{lstlisting}
+cd "C:\Users\aasmi\Costal Carolina\Player Projection - Tranfer Portal\V3"
+\end{lstlisting}
+
+\subsection{Step 2: Upload Scripts to the Cluster}
+
+Use \texttt{scp} to copy the R script and SGE job script to the cluster:
+
+\begin{lstlisting}
+scp command24v3_scc.R asmith8@scc1.bu.edu:~/coastal_carolina/
+\end{lstlisting}
+
+\begin{lstlisting}
+scp run_command_v3_sge.sh asmith8@scc1.bu.edu:~/coastal_carolina/
+\end{lstlisting}
+
+You will be prompted for your BU password (and Duo 2FA if enabled) for each command.
+
+\subsection{Step 3: Upload Data (If Not Already On Cluster)}
+
+If this is the first time or the data has changed, upload the clustered dataset:
+
+\begin{lstlisting}
+scp "C:\Users\aasmi\Costal Carolina\data_2024_clustered.rds" asmith8@scc1.bu.edu:~/coastal_carolina/data/data_2024_clustered.rds
+\end{lstlisting}
+
+If the data is already on the cluster from V2, you can skip this step. Verify by checking the cluster (see Section~\ref{sec:verify}).
+
+% ==============================================================================
+\section{Cluster Setup and Job Submission}
+
+All commands in this section are run \textbf{on the cluster} after SSH-ing in.
+
+\subsection{Step 4: SSH Into the Cluster}
+
+From Command Prompt:
+
+\begin{lstlisting}
+ssh asmith8@scc1.bu.edu
+\end{lstlisting}
+
+Enter your BU password and complete Duo 2FA when prompted.
+
+\subsection{Step 5: Verify Directory Structure}
+\label{sec:verify}
+
+Make sure the required directories exist:
+
+\begin{lstlisting}
+mkdir -p ~/coastal_carolina/data
+mkdir -p ~/coastal_carolina/output
+mkdir -p ~/coastal_carolina/logs
+\end{lstlisting}
+
+Verify your files are there:
+
+\begin{lstlisting}
+ls ~/coastal_carolina/
+\end{lstlisting}
+
+You should see \texttt{command24v3\_scc.R} and \texttt{run\_command\_v3\_sge.sh}. Also check the data:
+
+\begin{lstlisting}
+ls ~/coastal_carolina/data/
+\end{lstlisting}
+
+You should see \texttt{data\_2024\_clustered.rds}.
+
+\subsection{Step 6: Submit the Job}
+
+\begin{lstlisting}
+cd ~/coastal_carolina
+qsub run_command_v3_sge.sh
+\end{lstlisting}
+
+SGE will respond with something like:
+
+\begin{lstlisting}
+Your job 12345678 ("command_v3") has been submitted
+\end{lstlisting}
+
+Note the job ID number---you will need it to monitor or kill the job.
+
+% ==============================================================================
+\section{Monitoring the Job}
+
+\subsection{Check Job Status}
+
+\begin{lstlisting}
+qstat -u asmith8
+\end{lstlisting}
+
+Status codes:
+\begin{itemize}[nosep]
+    \item \texttt{qw} --- Queued, waiting for resources
+    \item \texttt{r} --- Running
+    \item \texttt{Eqw} --- Error in queue (check your script)
+    \item \texttt{t} --- Transferring to compute node
+\end{itemize}
+
+\subsection{Watch Log Output in Real Time}
+
+Once the job is running (\texttt{r} status):
+
+\begin{lstlisting}
+tail -f ~/coastal_carolina/logs/command_v3.o*
+\end{lstlisting}
+
+Press \texttt{Ctrl+C} to stop watching (this does \textbf{not} kill the job).
+
+\subsection{Check Log After Completion}
+
+\begin{lstlisting}
+cat ~/coastal_carolina/logs/command_v3.o*
+\end{lstlisting}
+
+Or view just the last 50 lines:
+
+\begin{lstlisting}
+tail -50 ~/coastal_carolina/logs/command_v3.o*
+\end{lstlisting}
+
+% ==============================================================================
+\section{Troubleshooting}
+
+\subsection{Kill a Running Job}
+
+\begin{lstlisting}
+qdel <job_id>
+\end{lstlisting}
+
+Replace \texttt{<job\_id>} with the number from \texttt{qstat}.
+
+\subsection{Job Shows \texttt{Eqw} Status}
+
+This means there was an error before the job even started. Check the error:
+
+\begin{lstlisting}
+qstat -j <job_id> | grep error
+\end{lstlisting}
+
+Common causes:
+\begin{itemize}[nosep]
+    \item Output directory does not exist (run the \texttt{mkdir} commands from Step 5)
+    \item Script file not found (verify with \texttt{ls \textasciitilde/coastal\_carolina/})
+    \item Permissions issue (run \texttt{chmod +x run\_command\_v3\_sge.sh})
+\end{itemize}
+
+\subsection{R Script Fails}
+
+Check the full log:
+
+\begin{lstlisting}
+cat ~/coastal_carolina/logs/command_v3.o*
+\end{lstlisting}
+
+Common R errors:
+\begin{itemize}[nosep]
+    \item \textbf{``File not found''} --- Data path is wrong. Verify \texttt{data\_2024\_clustered.rds} is in \texttt{\textasciitilde/coastal\_carolina/data/}.
+    \item \textbf{Package not installed} --- The script tries to auto-install, but sometimes cluster permissions interfere. Install manually:
+\end{itemize}
+
+\begin{lstlisting}
+module load R/4.3.1
+R -e "install.packages('brms', repos='http://cran.us.r-project.org')"
+R -e "install.packages('cmdstanr', repos=c('https://mc-stan.org/r-packages/', 'http://cran.us.r-project.org'))"
+\end{lstlisting}
+
+\subsection{Resubmit After Fixing}
+
+After making changes locally, re-upload and resubmit:
+
+\begin{lstlisting}
+# Local machine (Command Prompt):
+cd "C:\Users\aasmi\Costal Carolina\Player Projection - Tranfer Portal\V3"
+scp command24v3_scc.R asmith8@scc1.bu.edu:~/coastal_carolina/
+
+# On cluster (SSH):
+cd ~/coastal_carolina
+qsub run_command_v3_sge.sh
+\end{lstlisting}
+
+% ==============================================================================
+\section{Retrieving Results}
+
+Once the job completes successfully, download the output files to your local machine.
+
+\subsection{Download All Outputs at Once}
+
+From \textbf{local Command Prompt}:
+
+\begin{lstlisting}
+scp asmith8@scc1.bu.edu:~/coastal_carolina/output/*v3* "C:\Users\aasmi\Costal Carolina\iteration 3 results\"
+\end{lstlisting}
+
+\subsection{Download Individual Files}
+
+\begin{lstlisting}
+scp asmith8@scc1.bu.edu:~/coastal_carolina/output/command_plus_leaderboard_v3.csv "C:\Users\aasmi\Costal Carolina\iteration 3 results\"
+\end{lstlisting}
+
+\begin{lstlisting}
+scp asmith8@scc1.bu.edu:~/coastal_carolina/output/model_height_v3.rds "C:\Users\aasmi\Costal Carolina\iteration 3 results\"
+\end{lstlisting}
+
+\subsection{Expected Output Files}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{File} & \textbf{Contents} \\
+\midrule
+\texttt{model\_height\_v3.rds} & Fitted brms height model object \\
+\texttt{model\_side\_v3.rds} & Fitted brms side model object \\
+\texttt{data\_2024\_scored\_v3.rds} & All pitches with aim points and miss distances \\
+\texttt{command\_plus\_leaderboard\_v3.csv} & Pitcher leaderboard (min 300 pitches) \\
+\texttt{command\_plus\_all\_v3.rds} & Full leaderboard (no minimum) \\
+\texttt{command\_plus\_filtered\_v3.rds} & Filtered leaderboard as RDS \\
+\texttt{command\_plus\_stability\_v3.png} & Split-half reliability plot \\
+\texttt{scaling\_params\_v3.rds} & Scaling parameters for scoring new data \\
+\texttt{model\_data\_pruned\_v3.rds} & Training data (pruned and sampled) \\
+\texttt{model\_data\_full\_v3.rds} & Full preprocessed data \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Quick Reference}
+
+\subsection{Command Cheat Sheet}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Action} & \textbf{Command} \\
+\midrule
+SSH into cluster & \texttt{ssh asmith8@scc1.bu.edu} \\
+Submit job & \texttt{qsub run\_command\_v3\_sge.sh} \\
+Check job status & \texttt{qstat -u asmith8} \\
+Watch live output & \texttt{tail -f \textasciitilde/coastal\_carolina/logs/command\_v3.o*} \\
+Kill a job & \texttt{qdel <job\_id>} \\
+Read full log & \texttt{cat \textasciitilde/coastal\_carolina/logs/command\_v3.o*} \\
+List output files & \texttt{ls \textasciitilde/coastal\_carolina/output/} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

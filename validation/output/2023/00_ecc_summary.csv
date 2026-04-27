@@ -1,0 +1,2 @@
+"year","nu_h","nu_s","intercept_h","batter_side_h","intercept_s","batter_side_s","re_sd_cluster_batter_h","re_sd_count_h","re_sd_cluster_count_h","re_sd_cluster_batter_s","re_sd_count_s","re_sd_cluster_count_s","delta_h_sd","delta_s_sd","median_tau_h","median_tau_s","sigma_cells"
+"2023",19.8277418195,21.288182981,-0.00016544942021725,0.00325635989025202,0.27305705417,-0.52570360525,0.205629853659255,0.0303590474127555,0.0909099396288287,0.164892098418538,0.00254099721142907,0.0453938034793099,0.250732156880229,0.250847179615492,0.173623379385531,0.189928188258415,1296
